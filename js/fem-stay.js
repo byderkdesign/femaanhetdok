@@ -5,6 +5,8 @@
   'use strict';
 
   var PRICE_FROM = 189;          // "vanaf"-prijs per nacht, incl. ontbijt
+  var TOURIST_TAX = 2;           // toeristenbelasting per persoon per nacht
+  var DEFAULT_GUESTS = 2;
   var MAX_NIGHTS = 14;
   var MAIL = 'info@femaandeprinsessekade.com';
 
@@ -113,27 +115,46 @@
       if (kind === 'checkout') el.min = toISO(addDays(ci || today(), 1));
     });
 
-    var total = n * PRICE_FROM;
+    var guests = parseInt(state.guests, 10) || DEFAULT_GUESTS;
+    var stay = n * PRICE_FROM;
+    var tax = n * guests * TOURIST_TAX;
+    var total = stay + tax;
     var main = n ? (n + (n === 1 ? ' nacht' : ' nachten') + ' · vanaf ' + euro(total)) : '';
     var dates = n ? (fmtShort.format(fromISO(state.checkin)) + ' – ' + fmtShort.format(fromISO(state.checkout))) : '';
 
     $$('[data-booking-summary]').forEach(function (el) {
-      if (n) {
-        el.innerHTML = '';
-        el.appendChild(doc.createTextNode(main));
-        var s = doc.createElement('span'); s.className = 'booking__summary-note';
-        s.textContent = dates + ' · incl. ontbijt. Je hoort van ons de exacte prijs.';
-        el.appendChild(s);
-        el.classList.add('is-filled');
-      } else {
-        el.textContent = state.checkin ? 'Kies nog je vertrekdatum' : 'Kies je data voor een prijsindicatie';
-        el.classList.remove('is-filled');
-      }
+      el.innerHTML = '';
       el.setAttribute('aria-live', 'polite');
+      if (!n) {
+        el.classList.remove('is-filled');
+        el.appendChild(doc.createTextNode(state.checkin ? 'Kies nog je vertrekdatum' : 'Kies je data voor een prijsindicatie'));
+        var hint = doc.createElement('span'); hint.className = 'booking__summary-note';
+        hint.textContent = '+ ' + euro(TOURIST_TAX) + ' toeristenbelasting p.p. per nacht';
+        el.appendChild(hint);
+        return;
+      }
+      el.classList.add('is-filled');
+      var list = doc.createElement('dl'); list.className = 'booking__breakdown';
+      [
+        [euro(PRICE_FROM) + ' × ' + n + (n === 1 ? ' nacht' : ' nachten') + ', incl. ontbijt', 'vanaf ' + euro(stay)],
+        ['Toeristenbelasting (' + guests + (guests === 1 ? ' persoon' : ' personen') + ' × ' + n + ' × ' + euro(TOURIST_TAX) + ')', euro(tax)],
+        ['Totaal', 'vanaf ' + euro(total)]
+      ].forEach(function (row, i) {
+        var line = doc.createElement('div'); line.className = 'booking__line' + (i === 2 ? ' booking__line--total' : '');
+        var dt = doc.createElement('dt'); dt.textContent = row[0];
+        var dd = doc.createElement('dd'); dd.textContent = row[1];
+        line.appendChild(dt); line.appendChild(dd); list.appendChild(line);
+      });
+      el.appendChild(list);
+      var note = doc.createElement('span'); note.className = 'booking__summary-note';
+      note.textContent = dates + '. De exacte prijs hoor je van ons.';
+      el.appendChild(note);
     });
-    $$('[data-booking-bar-sub]').forEach(function (el) { el.textContent = n ? main : 'Inclusief ontbijt'; });
+    $$('[data-booking-bar-sub]').forEach(function (el) { el.textContent = n ? (main + ' · incl. toeristenbel.') : 'Incl. ontbijt · + € 2 toeristenbel. p.p.p.n.'; });
     $$('[data-booking-hidden="nights"]').forEach(function (el) { el.value = n ? String(n) : ''; });
-    $$('[data-booking-hidden="estimate"]').forEach(function (el) { el.value = n ? ('vanaf ' + euro(total) + ' (' + dates + ')') : ''; });
+    $$('[data-booking-hidden="estimate"]').forEach(function (el) {
+      el.value = n ? ('vanaf ' + euro(total) + ' (' + dates + '; verblijf vanaf ' + euro(stay) + ' + toeristenbelasting ' + euro(tax) + ' voor ' + guests + ' pers.)') : '';
+    });
 
     // Mailto-alternatief met ingevulde data
     $$('[data-booking-mailto]').forEach(function (a) {
@@ -191,7 +212,8 @@
 
     var form = modal.querySelector('form');
     if (form) form.addEventListener('submit', function () {
-      track('generate_lead', { form: 'overnachting', nights: nights(), value: nights() * PRICE_FROM, currency: 'EUR' });
+      var n = nights(), g = parseInt(state.guests, 10) || DEFAULT_GUESTS;
+      track('generate_lead', { form: 'overnachting', nights: n, value: n * PRICE_FROM + n * g * TOURIST_TAX, currency: 'EUR' });
     });
   }
 

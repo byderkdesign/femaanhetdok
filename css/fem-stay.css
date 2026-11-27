@@ -52,6 +52,12 @@
 .booking__date-input:focus { outline: none; }
 .booking__date-input::-webkit-calendar-picker-indicator { opacity: .55; cursor: pointer; }
 .booking__summary.is-filled { color: var(--_colors---olive--700); font-weight: 500; }
+.booking__breakdown { margin: 0 0 .35em; display: flex; flex-direction: column; gap: .3em; font-size: .875em; }
+.booking__line { display: flex; justify-content: space-between; gap: 1em; }
+.booking__line dt, .booking__line dd { margin: 0; font-weight: 400; }
+.booking__line dd { white-space: nowrap; }
+.booking__line--total { padding-top: .45em; margin-top: .15em; border-top: 1px solid var(--_colors---terra--200); font-size: 1.07em; }
+.booking__line--total dt, .booking__line--total dd { font-weight: 600; }
 .booking__summary-note { display: block; font-weight: 400; font-size: .8125em; opacity: .7; margin-top: .15em; }
 
 /* Formulier: date-input netjes in Webflow-veld */
