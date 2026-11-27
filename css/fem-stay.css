@@ -58,6 +58,18 @@ a, a:hover, a:focus, a:active { text-decoration: none !important; }
 }
 
 /* ---------- Boekkaart ---------- */
+/* Sticky dicht bij de bovenkant en altijd volledig in beeld */
+aside.booking { top: 1.5em; }
+@media (max-height: 900px) {
+  .booking__card { row-gap: .75em; padding: 1.25em 1.5em; }
+  .booking__usps { display: none; }
+}
+@media (max-height: 760px) {
+  .booking__note { display: none; }
+}
+/* Logo verdwijnt bij naar beneden scrollen en komt terug bij omhoog scrollen (JS), zodat het niet over tekst valt */
+.bold-nav-full__logo { transition: opacity .6s var(--fem-ease), transform .6s var(--fem-ease); }
+html.nav-logo-hidden [data-navigation-status]:not([data-navigation-status="active"]) .bold-nav-full__logo { opacity: 0; transform: translateY(-1em); pointer-events: none; }
 .booking__dates { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--_colors---olive--50); border-radius: .75em; overflow: hidden; transition: border-color .5s var(--fem-ease); }
 .booking__dates:focus-within { border-color: var(--_colors---olive--300); }
 .booking__date { display: flex; flex-direction: column; gap: .15em; padding: .65em .85em; margin: 0; cursor: pointer; font-weight: 400; transition: background-color .5s var(--fem-ease); }

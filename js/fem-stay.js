@@ -136,8 +136,8 @@
       el.classList.add('is-filled');
       var list = doc.createElement('dl'); list.className = 'booking__breakdown';
       [
-        [euro(PRICE_FROM) + ' × ' + n + (n === 1 ? ' nacht' : ' nachten') + ', incl. ontbijt', 'vanaf ' + euro(stay)],
-        ['Toeristenbelasting (' + guests + (guests === 1 ? ' persoon' : ' personen') + ' × ' + n + ' × ' + euro(TOURIST_TAX) + ')', euro(tax)],
+        [n + (n === 1 ? ' nacht' : ' nachten') + ' × ' + euro(PRICE_FROM), 'vanaf ' + euro(stay)],
+        ['Toeristenbelasting · ' + guests + ' pers.', euro(tax)],
         ['Totaal', 'vanaf ' + euro(total)]
       ].forEach(function (row, i) {
         var line = doc.createElement('div'); line.className = 'booking__line' + (i === 2 ? ' booking__line--total' : '');
@@ -543,7 +543,21 @@
     });
   }
 
+  /* ---------- logo: weg bij naar beneden scrollen, terug bij omhoog ---------- */
+  function initLogoAutoHide() {
+    var root = doc.documentElement, last = window.scrollY, ticking = false;
+    function update() {
+      var y = window.scrollY;
+      if (y < 80) root.classList.remove('nav-logo-hidden');
+      else if (y > last + 4) root.classList.add('nav-logo-hidden');
+      else if (y < last - 4) root.classList.remove('nav-logo-hidden');
+      last = y; ticking = false;
+    }
+    window.addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
+  }
+
   function init() {
+    initLogoAutoHide();
     initBooking(); initModal(); initGallery(); initTabs(); initFaq();
     initHeroAnim(); initScrollAnim();
   }
