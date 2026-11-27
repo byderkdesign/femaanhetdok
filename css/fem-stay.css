@@ -22,6 +22,11 @@ html { scrollbar-gutter: stable; }
 .stay-js .gallery__all { visibility: hidden; }
 .split-line { padding-bottom: .06em; margin-bottom: -.06em; } /* descenders niet afknippen door mask */
 
+/* Geen onderstrepingen op links en knoppen, ook niet bij hover (de site-stijl zet die op a:hover) */
+a, a:hover, a:focus, a:active { text-decoration: none !important; }
+.link__text { color: var(--_colors---olive--500-brand); font-weight: 500; transition: color .5s var(--fem-ease); }
+.link__text:hover { color: var(--_colors---olive--700); }
+
 /* Knoppen: zelfde zachte ease als alle animaties */
 .button__primary, .button__secondary { transition: background-color .5s var(--fem-ease), color .5s var(--fem-ease), transform .5s var(--fem-ease); }
 .button__primary:active, .button__secondary:active { transform: scale(.98); }
@@ -101,7 +106,8 @@ html.is-locked { overflow: hidden; }
 .faq__answer { height: 0; overflow: hidden; padding-bottom: 0; }
 .faq__answer::after { content: ""; display: block; height: 1.25em; }
 .no-stay-anim [data-faq].is-open .faq__answer { height: auto; }
-.faq__question { position: relative; padding-right: 2.5em; cursor: pointer; }
+.faq__question { position: relative; padding-right: 2.5em; cursor: pointer; transition: color .5s var(--fem-ease); }
+@media (hover: hover) { .faq__question:hover { color: var(--_colors---olive--500-brand); } }
 .faq__question::before, .faq__question::after { content: ""; position: absolute; right: .35em; top: 50%; width: .8em; height: 1.5px; background: currentColor; transition: transform .8s var(--fem-ease), opacity .8s var(--fem-ease); }
 .faq__question::after { transform: rotate(90deg); }
 [data-faq].is-open .faq__question::after { transform: rotate(0deg); opacity: 0; }
