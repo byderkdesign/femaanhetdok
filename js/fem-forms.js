@@ -30,6 +30,7 @@
     var v = el.validity, type = (el.getAttribute('type') || el.tagName).toLowerCase();
     var name = label(el);
     if (v.valueMissing) {
+      if (el.getAttribute('data-required-msg')) return el.getAttribute('data-required-msg');
       if (type === 'checkbox') return 'Vink dit vakje aan om verder te gaan.';
       if (type === 'date') return 'Kies een datum.';
       if (el.tagName === 'SELECT') return 'Maak een keuze.';

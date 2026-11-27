@@ -36,6 +36,8 @@
   function addDays(d, n) { var c = new Date(d); c.setDate(c.getDate() + n); return c; }
   function today() { var d = new Date(); d.setHours(0, 0, 0, 0); return d; }
   var fmtShort = new Intl.DateTimeFormat('nl-NL', { weekday: 'short', day: 'numeric', month: 'short' });
+  var fmtField = new Intl.DateTimeFormat('nl-NL', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  var fmtMonth = new Intl.DateTimeFormat('nl-NL', { month: 'long', year: 'numeric' });
   var fmtMid = new Intl.DateTimeFormat('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' });
   var fmtLong = new Intl.DateTimeFormat('nl-NL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   function euro(n) { return '€ ' + n.toLocaleString('nl-NL'); }
@@ -48,21 +50,33 @@
     if (!inputs.length) return;
     var minIn = toISO(today());
 
+    var picker = initDatePicker();
     inputs.forEach(function (el) {
       var kind = el.getAttribute('data-booking-input');
       if (kind === 'checkin' || kind === 'checkout') {
-        if (el.type !== 'date') { try { el.type = 'date'; } catch (e) {} }
-        el.min = kind === 'checkin' ? minIn : toISO(addDays(today(), 1));
-        el.removeAttribute('placeholder');
+        // Eigen kalender in FEM-stijl: het veld toont de datum, typen kan niet (geen toetsenbord op mobiel)
+        if (el.type !== 'text') { try { el.type = 'text'; } catch (e) {} }
+        el.removeAttribute('min');
+        el.setAttribute('inputmode', 'none');
+        el.setAttribute('autocomplete', 'off');
+        el.setAttribute('aria-haspopup', 'dialog');
+        el.setAttribute('aria-expanded', 'false');
+        el.setAttribute('data-required-msg', kind === 'checkin' ? 'Kies je aankomstdatum.' : 'Kies je vertrekdatum.');
+        el.placeholder = 'Kies datum';
+        el.addEventListener('click', function (e) { e.preventDefault(); picker.open(kind, el); });
+        el.addEventListener('keydown', function (e) {
+          if (e.key === 'Tab' || e.key === 'Shift' || e.metaKey || e.ctrlKey) return;
+          e.preventDefault();
+          if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') picker.open(kind, el);
+          else if ((e.key === 'Backspace' || e.key === 'Delete') && state[kind]) { state[kind] = ''; if (kind === 'checkin') state.checkout = ''; render(); }
+        });
+        el.addEventListener('paste', function (e) { e.preventDefault(); });
+        return;
       }
       if (kind === 'guests' && el.tagName === 'SELECT' && el.options.length === 0) {
         [['2', '2 personen'], ['1', '1 persoon']].forEach(function (o) {
           var opt = doc.createElement('option'); opt.value = o[0]; opt.textContent = o[1]; el.appendChild(opt);
         });
-      }
-      if (el.type === 'date') {
-        // Klik op het hele veld opent de kalender, niet alleen het icoontje
-        el.addEventListener('click', function () { if (typeof el.showPicker === 'function') { try { el.showPicker(); } catch (err) {} } });
       }
       el.addEventListener('change', onChange);
       el.addEventListener('input', onChange);
@@ -82,14 +96,253 @@
       state[kind] = e.target.value;
       normalize(kind);
       render(e.target);
-      if (kind === 'checkin' && e.type === 'change' && state.checkin) {
-        // Na aankomst direct door naar vertrek (sneller invullen)
-        var sib = e.target.closest('[data-booking-card], form, .booking-modal__body');
-        var out = sib && sib.querySelector('[data-booking-input="checkout"]');
-        if (out && !e.target.closest('form') && typeof out.showPicker === 'function') { try { out.focus(); out.showPicker(); } catch (err) {} }
-      }
       if (kind === 'checkout' && state.checkin && state.checkout) track('stay_dates_selected', { nights: nights() });
     }
+  }
+
+  /* ---------- datumkiezer in FEM-stijl (aankomst + vertrek in één kalender) ---------- */
+  function initDatePicker() {
+    var WEEK = ['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo'];
+    var fmtAria = new Intl.DateTimeFormat('nl-NL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    var root = doc.createElement('div');
+    root.className = 'datepicker';
+    root.setAttribute('role', 'dialog');
+    root.setAttribute('aria-label', 'Kies je data');
+    root.setAttribute('data-lenis-prevent', '');
+    root.innerHTML =
+      '<div class="datepicker__head">' +
+        '<div class="datepicker__title" aria-live="polite"></div>' +
+        '<div class="datepicker__sub"></div>' +
+        '<button type="button" class="datepicker__close" aria-label="Sluiten">' + ICON.close + '</button>' +
+      '</div>' +
+      '<div class="datepicker__nav">' +
+        '<button type="button" class="datepicker__arrow" data-dp-prev aria-label="Vorige maand">' + ICON.prev + '</button>' +
+        '<div class="datepicker__month"></div>' +
+        '<button type="button" class="datepicker__arrow" data-dp-next aria-label="Volgende maand">' + ICON.next + '</button>' +
+      '</div>' +
+      '<div class="datepicker__week" aria-hidden="true">' + WEEK.map(function (d) { return '<span>' + d + '</span>'; }).join('') + '</div>' +
+      '<div class="datepicker__grid" role="grid"></div>' +
+      '<div class="datepicker__foot">' +
+        '<button type="button" class="datepicker__clear">Wissen</button>' +
+        '<button type="button" class="datepicker__done button__primary">Klaar</button>' +
+      '</div>';
+    var backdrop = doc.createElement('div');
+    backdrop.className = 'datepicker__backdrop';
+    doc.body.appendChild(backdrop);
+    doc.body.appendChild(root);
+    var q = function (sel) { return root.querySelector(sel); };
+    var grid = q('.datepicker__grid'), title = q('.datepicker__title'), sub = q('.datepicker__sub'), monthEl = q('.datepicker__month');
+    var prevBtn = q('[data-dp-prev]'), nextBtn = q('[data-dp-next]');
+    var phase = 'checkin', input = null, anchor = null, view = null, focusISO = null, isOpen = false, sheet = false, raf = 0;
+    var mqSheet = window.matchMedia('(max-width: 767px)');
+
+    function monthStart(d) { return new Date(d.getFullYear(), d.getMonth(), 1); }
+    function sameMonth(a, b) { return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth(); }
+    function nightsLabel(n) { return n + (n === 1 ? ' nacht' : ' nachten'); }
+    function maxOut() { var ci = fromISO(state.checkin); return ci ? addDays(ci, MAX_NIGHTS) : null; }
+    function disabled(d) {
+      if (d < today()) return true;
+      if (phase === 'checkout' && state.checkin) { var m = maxOut(); if (m && d > m) return true; }
+      return false;
+    }
+
+    function header() {
+      var ci = fromISO(state.checkin), co = fromISO(state.checkout);
+      title.textContent = phase === 'checkin' ? 'Wanneer kom je aan?' : 'Wanneer vertrek je?';
+      if (ci && co) sub.textContent = nightsLabel(nights()) + ' · ' + fmtShort.format(ci) + ' – ' + fmtShort.format(co);
+      else if (ci) sub.textContent = 'Aankomst ' + fmtShort.format(ci) + ' · maximaal ' + MAX_NIGHTS + ' nachten';
+      else sub.textContent = 'Kies eerst je aankomstdatum, daarna je vertrek';
+      q('.datepicker__clear').disabled = !ci;
+    }
+
+    function build(dir) {
+      var first = monthStart(view), start = addDays(first, -((first.getDay() + 6) % 7));
+      var ci = state.checkin, co = state.checkout, t = toISO(today());
+      monthEl.textContent = fmtMonth.format(first);
+      prevBtn.disabled = !(first > monthStart(today()));
+      var html = '';
+      for (var w = 0; w < 6; w++) {
+        html += '<div class="datepicker__row" role="row">';
+        for (var i = 0; i < 7; i++) {
+          var d = addDays(start, w * 7 + i), iso = toISO(d);
+          if (!sameMonth(d, first)) { html += '<span class="datepicker__day is-outside" role="gridcell"></span>'; continue; }
+          var cls = 'datepicker__day';
+          if (iso === t) cls += ' is-today';
+          if (iso === ci) cls += ' is-start';
+          if (iso === co) cls += ' is-end';
+          if (ci && co && iso > ci && iso < co) cls += ' is-range';
+          var off = disabled(d);
+          var sel = iso === ci || iso === co;
+          html += '<span class="datepicker__cell" role="gridcell"><button type="button" class="' + cls + '" data-date="' + iso + '" tabindex="-1"' +
+            (off ? ' disabled aria-disabled="true"' : '') + ' aria-pressed="' + sel + '" aria-label="' + fmtAria.format(d) +
+            (iso === ci ? ', aankomst' : iso === co ? ', vertrek' : '') + '">' + d.getDate() + '</button></span>';
+        }
+        html += '</div>';
+      }
+      grid.innerHTML = html;
+      // Laatste rij leeg? Dan weg, zodat de kalender niet onnodig hoog is
+      $$('.datepicker__row', grid).forEach(function (r) { if (!r.querySelector('button')) r.remove(); });
+      var target = focusISO && grid.querySelector('[data-date="' + focusISO + '"]:not([disabled])');
+      if (!target) target = grid.querySelector('.is-start:not([disabled]), .is-today:not([disabled])') || grid.querySelector('button:not([disabled])');
+      if (target) { target.tabIndex = 0; focusISO = target.getAttribute('data-date'); }
+      band(state.checkout);
+      header();
+      if (dir && ANIM) gsap.fromTo([grid, monthEl], { opacity: 0, x: dir * 16 }, { opacity: 1, x: 0, duration: 0.6, ease: EASE, clearProps: 'transform' });
+    }
+
+    function place() {
+      raf = 0;
+      if (!isOpen || !anchor) return;
+      sheet = mqSheet.matches;
+      root.classList.toggle('is-sheet', sheet);
+      backdrop.classList.toggle('is-sheet', sheet);
+      if (sheet) { root.style.left = root.style.top = root.style.width = ''; return; }
+      var r = anchor.getBoundingClientRect(), vw = doc.documentElement.clientWidth, vh = window.innerHeight;
+      var w = Math.min(Math.max(r.width, 320), vw - 32);
+      root.style.width = w + 'px';
+      var h = root.offsetHeight;
+      var left = Math.min(Math.max(16, r.left), vw - w - 16);
+      var top = r.bottom + 8;
+      if (top + h > vh - 8) {
+        if (r.top - h - 8 > 8) top = r.top - h - 8;          // past erboven
+        else top = Math.max(8, vh - h - 8);                  // past nergens helemaal: zo veel mogelijk in beeld
+      }
+      root.style.left = left + 'px'; root.style.top = Math.max(8, top) + 'px';
+    }
+    function schedule() { if (!raf) raf = requestAnimationFrame(place); }
+
+    function open(kind, el) {
+      if (kind === 'checkout' && !state.checkin) kind = 'checkin';
+      phase = kind; input = el;
+      anchor = el.closest('.booking__dates, .form__row') || el;
+      var base = fromISO(kind === 'checkout' ? (state.checkout || state.checkin) : state.checkin) || today();
+      view = monthStart(base); focusISO = toISO(base < today() ? today() : base);
+      build();
+      $$('[data-booking-input="checkin"], [data-booking-input="checkout"]').forEach(function (i) { i.setAttribute('aria-expanded', 'false'); });
+      el.setAttribute('aria-expanded', 'true');
+      if (isOpen) { place(); return; }
+      isOpen = true;
+      root.classList.add('is-open');
+      place();
+      if (sheet) { backdrop.classList.add('is-open'); lock(); }
+      if (ANIM) {
+        gsap.fromTo(root, sheet ? { opacity: 1, yPercent: 100 } : { opacity: 0, y: 12 },
+          sheet ? { yPercent: 0, duration: 0.8, ease: EASE } : { opacity: 1, y: 0, duration: 0.6, ease: EASE, clearProps: 'transform' });
+        if (sheet) gsap.fromTo(backdrop, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.5, ease: 'power2.out' });
+      }
+      var f = grid.querySelector('[tabindex="0"]');
+      if (f) f.focus({ preventScroll: true });
+      window.addEventListener('scroll', schedule, true);
+      window.addEventListener('resize', schedule);
+    }
+
+    function close(returnFocus) {
+      if (!isOpen) return;
+      isOpen = false;
+      window.removeEventListener('scroll', schedule, true);
+      window.removeEventListener('resize', schedule);
+      if (input) input.setAttribute('aria-expanded', 'false');
+      var wasSheet = sheet;
+      var done = function () { gsap && gsap.set(root, { clearProps: 'opacity,transform' }); root.classList.remove('is-open'); backdrop.classList.remove('is-open'); if (wasSheet) unlock(); };
+      if (ANIM) {
+        gsap.to(root, wasSheet ? { yPercent: 100, duration: 0.5, ease: 'power3.in', onComplete: done } : { opacity: 0, y: 8, duration: 0.3, ease: 'power2.in', onComplete: done });
+        if (wasSheet) gsap.to(backdrop, { autoAlpha: 0, duration: 0.4 });
+      } else done();
+      if (returnFocus && input) input.focus({ preventScroll: true });
+    }
+
+    function pick(iso) {
+      var d = fromISO(iso);
+      if (!d || disabled(d)) return;
+      if (phase === 'checkin' || !state.checkin || iso <= state.checkin) {
+        state.checkin = iso;
+        if (state.checkout && (state.checkout <= iso || nightsBetween(iso, state.checkout) > MAX_NIGHTS)) state.checkout = '';
+        phase = 'checkout'; focusISO = toISO(addDays(d, 1));
+        render(); build();
+        var scope = input.closest('[data-booking-card], form, [data-booking-modal]') || anchor;
+        var out = (anchor && anchor.querySelector('[data-booking-input="checkout"]')) || (scope && scope.querySelector('[data-booking-input="checkout"]'));
+        if (out) { input.setAttribute('aria-expanded', 'false'); input = out; out.setAttribute('aria-expanded', 'true'); }
+        var f = grid.querySelector('[tabindex="0"]'); if (f) f.focus({ preventScroll: true });
+        return;
+      }
+      state.checkout = iso; focusISO = iso;
+      render(); build();
+      track('stay_dates_selected', { nights: nights() });
+      setTimeout(function () { close(true); }, 380);
+    }
+    function nightsBetween(a, b) { return Math.round((fromISO(b) - fromISO(a)) / 864e5); }
+
+    // Groene band tussen aankomst en vertrek (of de dag waar je overheen beweegt)
+    function band(end) {
+      var ci = state.checkin;
+      $$('.datepicker__day[data-date]', grid).forEach(function (b) {
+        var d = b.getAttribute('data-date'), cell = b.parentNode;
+        var on = !!(ci && end && end > ci);
+        cell.classList.toggle('is-band-start', on && d === ci);
+        cell.classList.toggle('is-band', on && d > ci && d < end);
+        cell.classList.toggle('is-band-end', on && d === end);
+        b.classList.toggle('is-preview', on && !state.checkout && d > ci && d <= end);
+      });
+    }
+    function preview(iso) {
+      if (phase !== 'checkout' || !state.checkin || state.checkout) return;
+      band(iso);
+    }
+
+    function moveFocus(days) {
+      var d = addDays(fromISO(focusISO) || today(), days);
+      if (d < today()) d = today();
+      var m = phase === 'checkout' ? maxOut() : null; if (m && d > m) d = m;
+      focusISO = toISO(d);
+      var dir = sameMonth(d, view) ? 0 : (d > view ? 1 : -1);
+      if (dir) { view = monthStart(d); build(dir); }
+      else { $$('.datepicker__day', grid).forEach(function (b) { b.tabIndex = b.getAttribute('data-date') === focusISO ? 0 : -1; }); }
+      var b = grid.querySelector('[data-date="' + focusISO + '"]'); if (b) b.focus({ preventScroll: true });
+      preview(focusISO);
+    }
+    function shiftMonth(n) {
+      var v = new Date(view.getFullYear(), view.getMonth() + n, 1);
+      if (v < monthStart(today())) return;
+      view = v;
+      var fd = fromISO(focusISO), day = fd ? fd.getDate() : 1;
+      var last = new Date(v.getFullYear(), v.getMonth() + 1, 0).getDate();
+      focusISO = toISO(new Date(v.getFullYear(), v.getMonth(), Math.min(day, last)));
+      build(n);
+    }
+
+    grid.addEventListener('click', function (e) { var b = e.target.closest('[data-date]'); if (b && !b.disabled) pick(b.getAttribute('data-date')); });
+    grid.addEventListener('mouseover', function (e) { var b = e.target.closest('[data-date]'); preview(b && !b.disabled ? b.getAttribute('data-date') : null); });
+    grid.addEventListener('mouseleave', function () { preview(null); });
+    prevBtn.addEventListener('click', function () { shiftMonth(-1); });
+    nextBtn.addEventListener('click', function () { shiftMonth(1); });
+    q('.datepicker__close').addEventListener('click', function () { close(true); });
+    q('.datepicker__done').addEventListener('click', function () { close(true); });
+    q('.datepicker__clear').addEventListener('click', function () {
+      state.checkin = ''; state.checkout = ''; phase = 'checkin'; focusISO = toISO(today()); view = monthStart(today());
+      render(); build();
+      var f = grid.querySelector('[tabindex="0"]'); if (f) f.focus({ preventScroll: true });
+    });
+    backdrop.addEventListener('click', function () { close(false); });
+
+    root.addEventListener('keydown', function (e) {
+      var onDay = e.target.classList && e.target.classList.contains('datepicker__day');
+      var k = e.key;
+      if (k === 'Escape') { e.preventDefault(); e.stopPropagation(); close(true); return; }
+      if (k === 'Tab') { trapTab(e, root); return; }
+      if (!onDay) return;
+      var map = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
+      if (k in map) { e.preventDefault(); moveFocus(map[k]); }
+      else if (k === 'PageUp' || k === 'PageDown') { e.preventDefault(); shiftMonth(k === 'PageUp' ? -1 : 1); var f = grid.querySelector('[tabindex="0"]'); if (f) f.focus({ preventScroll: true }); }
+      else if (k === 'Home' || k === 'End') { e.preventDefault(); var dow = ((fromISO(focusISO).getDay() + 6) % 7); moveFocus(k === 'Home' ? -dow : 6 - dow); }
+    });
+    // Klik buiten de kalender (en buiten de datumvelden) sluit hem
+    doc.addEventListener('pointerdown', function (e) {
+      if (!isOpen || sheet) return;
+      if (root.contains(e.target) || e.target.closest('[data-booking-input="checkin"], [data-booking-input="checkout"]')) return;
+      close(false);
+    }, true);
+
+    return { open: open, close: close };
   }
 
   function normalize(changed) {
@@ -116,8 +369,13 @@
     $$('[data-booking-input]').forEach(function (el) {
       var kind = el.getAttribute('data-booking-input');
       if (el === source || !(kind in state)) return;
+      if (kind === 'checkin' || kind === 'checkout') {
+        var d = fromISO(state[kind]);
+        el.value = d ? fmtField.format(d) : '';
+        el.setCustomValidity('');
+        return;
+      }
       if (el.value !== state[kind] && !(kind === 'guests' && !state[kind])) el.value = state[kind];
-      if (kind === 'checkout') el.min = toISO(addDays(ci || today(), 1));
     });
 
     var guests = parseInt(state.guests, 10) || DEFAULT_GUESTS;
@@ -161,7 +419,7 @@
     $$('[data-booking-bar-sub]').forEach(function (el) { el.textContent = n ? (main + ' · incl. toeristenbel.') : 'Incl. ontbijt · + € 2 toeristenbel. p.p.p.n.'; });
     $$('[data-booking-hidden="nights"]').forEach(function (el) { el.value = n ? String(n) : ''; });
     $$('[data-booking-hidden="estimate"]').forEach(function (el) {
-      el.value = n ? ('vanaf ' + euro(total) + ' (' + dates + '; verblijf vanaf ' + euro(stay) + ' + toeristenbelasting ' + euro(tax) + ' voor ' + guests + ' pers.)') : '';
+      el.value = n ? ('vanaf ' + euro(total) + ' (' + fmtLong.format(fromISO(state.checkin)) + ' – ' + fmtLong.format(fromISO(state.checkout)) + '; verblijf vanaf ' + euro(stay) + ' + toeristenbelasting ' + euro(tax) + ' voor ' + guests + ' pers.)') : '';
     });
 
     // Mailto-alternatief met ingevulde data
