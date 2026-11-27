@@ -198,7 +198,8 @@
       backdrop.classList.toggle('is-sheet', sheet);
       if (sheet) { root.style.left = root.style.top = root.style.width = ''; return; }
       var r = anchor.getBoundingClientRect(), vw = doc.documentElement.clientWidth, vh = window.innerHeight;
-      var w = Math.min(Math.max(r.width, 320), vw - 32);
+      var em = parseFloat(getComputedStyle(root).fontSize) || 16;
+      var w = Math.min(Math.max(r.width, 21 * em), vw - 32);   // schaalt mee met de fluid lettergrootte
       root.style.width = w + 'px';
       var h = root.offsetHeight;
       var left = Math.min(Math.max(16, r.left), vw - w - 16);

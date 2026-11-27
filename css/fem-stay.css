@@ -157,7 +157,7 @@ html.is-locked { overflow: hidden; }
 .datepicker button:disabled { cursor: default; }
 .datepicker__head { position: relative; padding-right: 2.5em; margin-bottom: .9em; }
 .datepicker__title { font-size: 1.125em; font-weight: 500; line-height: 1.3; }
-.datepicker__sub { margin-top: .2em; font-size: .8125em; color: var(--_colors---olive--500-brand); font-variant-numeric: tabular-nums; }
+.datepicker__sub { margin-top: .2em; font-size: .8125em; line-height: 1.4; color: var(--_colors---olive--500-brand); font-variant-numeric: tabular-nums; }
 .datepicker__close { position: absolute; top: -.25em; right: -.25em; display: inline-flex; align-items: center; justify-content: center; width: 2.25em; height: 2.25em; border-radius: 50%; transition: background-color .5s var(--fem-ease); }
 .datepicker__close:hover { background: var(--_colors---olive--25); }
 .datepicker__close svg { width: 1em; height: 1em; }
@@ -167,10 +167,10 @@ html.is-locked { overflow: hidden; }
 .datepicker__arrow:hover:not(:disabled) { background: var(--_colors---olive--25); }
 .datepicker__arrow:disabled { opacity: .3; }
 .datepicker__arrow svg { width: 1.1em; height: 1.1em; }
-.datepicker__week, .datepicker__row { display: grid; grid-template-columns: repeat(7, 1fr); }
+.datepicker__week, .datepicker__row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .datepicker__week span { padding: .4em 0; text-align: center; font-size: .7em; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--_colors---olive--500-brand); }
 .datepicker__row > span { position: relative; display: flex; justify-content: center; padding: 1px 0; }
-.datepicker__day { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; width: 2.75em; height: auto; aspect-ratio: 1; max-width: 100%; flex: none; border-radius: 50%; font-size: .9375em; font-variant-numeric: tabular-nums; transition: background-color .4s var(--fem-ease), color .4s var(--fem-ease); }
+.datepicker__day { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; width: min(2.75em, 100%); height: auto; aspect-ratio: 1; flex: none; border-radius: 50%; font-size: .9375em; font-variant-numeric: tabular-nums; transition: background-color .4s var(--fem-ease), color .4s var(--fem-ease); }
 .datepicker__day.is-outside { visibility: hidden; }
 .datepicker__day:hover:not(:disabled):not(.is-start):not(.is-end) { background: var(--_colors---olive--50); }
 .datepicker__day:focus-visible { outline: 2px solid var(--_colors---olive--500-brand); outline-offset: 1px; }
@@ -193,7 +193,7 @@ html.is-locked { overflow: hidden; }
 .datepicker__backdrop.is-open.is-sheet { display: block; }
 /* Mobiel: onderblad met grote tikvlakken */
 .datepicker.is-sheet { left: 0; right: 0; bottom: 0; top: auto; width: 100%; max-width: 100vw; box-sizing: border-box; border-radius: 1.25em 1.25em 0 0; padding: 1.5em 1.25em calc(1em + env(safe-area-inset-bottom)); max-height: 92vh; overflow-y: auto; }
-.datepicker.is-sheet .datepicker__day { width: 3em; font-size: 1em; }
+.datepicker.is-sheet .datepicker__day { width: min(3em, 100%); font-size: 1em; }
 .datepicker.is-sheet::before { content: ""; position: absolute; top: .5em; left: 50%; width: 2.5em; height: 4px; margin-left: -1.25em; border-radius: 4px; background: var(--_colors---olive--50); }
 @media (prefers-reduced-motion: reduce) { .datepicker *, .datepicker__day { transition: none; } }
 .datepicker__cell.is-band .datepicker__day:hover:not(:disabled) { background: var(--_colors---olive--100); }
