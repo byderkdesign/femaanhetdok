@@ -137,3 +137,13 @@ html.is-locked { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .gallery__item .gallery__image, .faq__question::before, .faq__question::after { transition: none; }
 }
+
+/* ---------- Bevestiging na aanvragen ---------- */
+.form__message:focus { outline: none; }
+[data-booking-confirm] { color: var(--_colors---olive--700); }
+[data-form-steps] { display: flex; flex-direction: column; gap: .6em; padding: 1em 1.1em; border-radius: .75em; background: #fff; border: 1px solid var(--_colors---olive--50); text-align: left; }
+[data-form-steps] > div:first-child { font-size: .7em; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--_colors---olive--500-brand); }
+[data-form-step-list] { display: flex; flex-direction: column; gap: .5em; }
+[data-form-step] { position: relative; padding-left: 2.1em; margin: 0; }
+[data-form-step]::before { content: attr(data-form-step); position: absolute; left: 0; top: 0; width: 1.5em; height: 1.5em; border-radius: 50%; background: var(--_colors---olive--50); color: var(--_colors---olive--600); font-size: .85em; font-weight: 600; line-height: 1.5em; text-align: center; }
+[data-form-hint] { opacity: .75; }

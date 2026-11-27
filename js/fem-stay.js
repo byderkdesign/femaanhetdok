@@ -36,6 +36,7 @@
   function addDays(d, n) { var c = new Date(d); c.setDate(c.getDate() + n); return c; }
   function today() { var d = new Date(); d.setHours(0, 0, 0, 0); return d; }
   var fmtShort = new Intl.DateTimeFormat('nl-NL', { weekday: 'short', day: 'numeric', month: 'short' });
+  var fmtMid = new Intl.DateTimeFormat('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' });
   var fmtLong = new Intl.DateTimeFormat('nl-NL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   function euro(n) { return '€ ' + n.toLocaleString('nl-NL'); }
 
@@ -321,6 +322,15 @@
     var form = modal.querySelector('form');
     if (form) form.addEventListener('submit', function () {
       var n = nights(), g = parseInt(state.guests, 10) || DEFAULT_GUESTS;
+      // Bevestiging op maat: wie, wanneer, waar de mail heen gaat
+      var nameEl = form.querySelector('[name="Naam"]'), mailEl = form.querySelector('[type="email"]');
+      var first = nameEl && nameEl.value.trim().split(/\s+/)[0];
+      var txt = (first ? 'Dank je, ' + first + '. ' : '') + 'Je aanvraag is goed bij ons binnengekomen';
+      if (n) txt += ' voor ' + fmtMid.format(fromISO(state.checkin)) + ' tot ' + fmtMid.format(fromISO(state.checkout)) +
+        ' (' + n + (n === 1 ? ' nacht' : ' nachten') + ', ' + g + (g === 1 ? ' persoon' : ' personen') + ')';
+      txt += '.';
+      if (mailEl && mailEl.value) txt += ' We mailen je op ' + mailEl.value.trim() + '.';
+      $$('[data-booking-confirm]', modal).forEach(function (el) { el.textContent = txt; });
       track('generate_lead', { form: 'overnachting', nights: n, value: n * PRICE_FROM + n * g * TOURIST_TAX, currency: 'EUR' });
     });
   }
