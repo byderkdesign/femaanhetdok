@@ -59,6 +59,10 @@
           var opt = doc.createElement('option'); opt.value = o[0]; opt.textContent = o[1]; el.appendChild(opt);
         });
       }
+      if (el.type === 'date') {
+        // Klik op het hele veld opent de kalender, niet alleen het icoontje
+        el.addEventListener('click', function () { if (typeof el.showPicker === 'function') { try { el.showPicker(); } catch (err) {} } });
+      }
       el.addEventListener('change', onChange);
       el.addEventListener('input', onChange);
     });

@@ -27,6 +27,14 @@ a, a:hover, a:focus, a:active { text-decoration: none !important; }
 .link__text { color: var(--_colors---olive--500-brand); font-weight: 500; transition: color .5s var(--fem-ease); }
 .link__text:hover { color: var(--_colors---olive--700); }
 
+/* Alles wat klikbaar is krijgt een handje */
+a[href], button, [role="button"], [role="tab"], label, select, summary,
+input[type="date"], input[type="submit"], input[type="checkbox"], input[type="radio"],
+input[type="date"]::-webkit-calendar-picker-indicator,
+[data-booking-open], [data-booking-close], [data-gallery-item], [data-gallery-open], [data-tab], [data-faq-toggle] { cursor: pointer; }
+.gallery__item { cursor: zoom-in; }
+input[type="text"], input[type="email"], input[type="tel"], textarea { cursor: text; }
+
 /* Knoppen: zelfde zachte ease als alle animaties */
 .button__primary, .button__secondary { transition: background-color .5s var(--fem-ease), color .5s var(--fem-ease), transform .5s var(--fem-ease); }
 .button__primary:active, .button__secondary:active { transform: scale(.98); }
