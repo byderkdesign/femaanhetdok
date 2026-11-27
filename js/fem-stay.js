@@ -257,6 +257,17 @@
     modal.setAttribute('aria-hidden', 'true');
     if (!modal.getAttribute('aria-labelledby') && doc.getElementById('booking-modal-title')) modal.setAttribute('aria-labelledby', 'booking-modal-title');
     modal.setAttribute('data-lenis-prevent', '');
+    // Sluitknop: strak icoon in plaats van het ×-teken (geen tekst = geen onderstreping)
+    $$('.booking-modal__close', modal).forEach(function (b) {
+      b.innerHTML = ICON.close; b.setAttribute('aria-label', 'Sluiten'); b.setAttribute('role', 'button');
+    });
+    // Duidelijke placeholders (Webflow-API laat placeholder niet toe als attribuut)
+    var PH = { 'Naam': 'Voor- en achternaam', 'E-mail': 'naam@voorbeeld.nl', 'Telefoon': '06 12345678' };
+    $$('input[name], textarea[name]', modal).forEach(function (el) {
+      var ph = PH[el.name];
+      if (ph) el.placeholder = ph;
+      else if (/^example text$/i.test(el.placeholder || '')) el.placeholder = '';
+    });
 
     function open(trigger) {
       if (modal.classList.contains('is-open')) return;

@@ -76,6 +76,10 @@ html { scrollbar-gutter: stable; }
 /* ---------- Popup-formulier ---------- */
 .booking-modal.is-open { display: flex; }
 .booking-modal__panel { will-change: transform, opacity; }
+.booking-modal__close, .booking-modal__close:hover, .booking-modal__close:focus { text-decoration: none; }
+.booking-modal__close svg { width: .8em; height: .8em; display: block; }
+.booking-modal__close:active { transform: scale(.94); }
+.booking-modal__close:focus-visible { outline: 2px solid var(--_colors---olive--500-brand); outline-offset: 2px; }
 html.is-locked { overflow: hidden; }
 
 /* ---------- Mobiele balk ---------- */
