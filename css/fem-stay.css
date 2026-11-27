@@ -1,0 +1,95 @@
+/* FEM – pagina Overnachten (/overnachten)
+   Bron: github.com/byderkdesign/femaanhetdok, css/fem-stay.css
+   Hoort bij js/fem-stay.js. Alleen gedrag en states; de basisopmaak staat in Webflow-classes. */
+
+/* Sticky boekkaart werkt niet binnen overflow:hidden. clip knipt wel af, maar maakt geen scrollcontainer. */
+.global-page-wrapper { overflow: clip; }
+
+/* Nav: wit logo en witte hamburger zijn onzichtbaar op de lichte hero. Donker zolang het menu dicht is. */
+[data-navigation-status]:not([data-navigation-status="active"]) .bold-nav-full__logo img { filter: brightness(0) invert(12%) sepia(10%) saturate(800%) hue-rotate(60deg); transition: filter .4s ease; }
+[data-navigation-status]:not([data-navigation-status="active"]) .bold-nav-full__hamburger-bar { background-color: var(--_colors---olive--700); }
+.bold-nav-full__hamburger-bar { transition: transform .5s cubic-bezier(.7,0,.3,1), background-color .4s ease; }
+
+/* ---------- Galerij ---------- */
+.gallery__item { cursor: zoom-in; }
+.gallery__item .gallery__image { transition: transform .8s cubic-bezier(.2,.7,.2,1); }
+@media (hover: hover) {
+  .gallery__item:hover .gallery__image { transform: scale(1.04); }
+}
+.gallery__item:focus-visible { outline: 2px solid var(--_colors---terra--500-brand); outline-offset: 3px; }
+
+/* Lightbox (opgebouwd door JS) */
+.lightbox { position: fixed; inset: 0; z-index: 2100; display: none; flex-direction: column; background: rgba(10,12,9,.96); color: #fff; font-family: var(--_control-center---bodytekst); font-size: var(--size-font, 16px); }
+.lightbox.is-open { display: flex; animation: fem-fade .25s ease; }
+.lightbox__top { display: flex; align-items: center; justify-content: space-between; padding: 1em 1.25em; }
+.lightbox__counter { font-size: .875em; letter-spacing: .04em; opacity: .8; }
+.lightbox__stage { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 0 4.5em; touch-action: pan-y; }
+.lightbox__img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: .5em; user-select: none; -webkit-user-drag: none; transition: opacity .2s ease; }
+.lightbox__img.is-loading { opacity: 0; }
+.lightbox__caption { padding: 1em 1.25em 1.5em; text-align: center; font-size: 1em; line-height: 1.5; min-height: 3.5em; }
+.lightbox__btn { display: inline-flex; align-items: center; justify-content: center; width: 3em; height: 3em; border-radius: 50%; border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.08); color: #fff; cursor: pointer; font-size: 1em; line-height: 1; padding: 0; transition: background-color .2s ease; }
+.lightbox__btn:hover { background: rgba(255,255,255,.2); }
+.lightbox__btn:focus-visible { outline: 2px solid var(--_colors---terra--300); outline-offset: 2px; }
+.lightbox__btn svg { width: 1.25em; height: 1.25em; }
+.lightbox__prev, .lightbox__next { position: absolute; top: 50%; transform: translateY(-50%); }
+.lightbox__prev { left: 1em; }
+.lightbox__next { right: 1em; }
+@media screen and (max-width: 767px) {
+  .lightbox__stage { padding: 0 .75em; }
+  .lightbox__prev, .lightbox__next { top: auto; bottom: -3.75em; transform: none; }
+  .lightbox__prev { left: 1.25em; }
+  .lightbox__next { right: 1.25em; }
+  .lightbox__caption { padding: 1em 4.5em 1.5em; }
+}
+
+/* ---------- Boekkaart: datumvelden ---------- */
+.booking__dates { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--_colors---terra--200); border-radius: .75em; overflow: hidden; }
+.booking__date { display: flex; flex-direction: column; gap: .15em; padding: .65em .85em; margin: 0; cursor: pointer; font-weight: 400; }
+.booking__date + .booking__date { border-left: 1px solid var(--_colors---terra--200); }
+.booking__date:focus-within { background: var(--_colors---terra--100); }
+.booking__date-label { font-size: .7em; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--_colors---olive--600); }
+.booking__date-input { width: 100%; border: 0; padding: 0; margin: 0; background: transparent; font: inherit; font-size: .9375em; color: var(--_colors---olive--700); min-height: 1.6em; -webkit-appearance: none; appearance: none; }
+.booking__date-input:focus { outline: none; }
+.booking__date-input::-webkit-calendar-picker-indicator { opacity: .55; cursor: pointer; }
+.booking__summary.is-filled { color: var(--_colors---olive--700); font-weight: 500; }
+.booking__summary-note { display: block; font-weight: 400; font-size: .8125em; opacity: .7; margin-top: .15em; }
+
+/* Formulier: date-input netjes in Webflow-veld */
+.form__input[type="date"] { -webkit-appearance: none; appearance: none; min-height: 3em; }
+.form__input:invalid:not(:placeholder-shown):not(:focus) { border-color: var(--_colors---terra--500-brand); }
+
+/* ---------- Popup-formulier ---------- */
+.booking-modal.is-open { display: flex; animation: fem-fade .25s ease; }
+.booking-modal.is-open .booking-modal__panel { animation: fem-rise .35s cubic-bezier(.2,.7,.2,1); }
+html.is-locked, html.is-locked body { overflow: hidden; }
+
+/* ---------- Mobiele balk ---------- */
+@media screen and (max-width: 991px) {
+  body { padding-bottom: 5.5em; }
+  .booking-bar { padding-bottom: calc(.75em + env(safe-area-inset-bottom)); }
+}
+
+/* ---------- Tabs ---------- */
+[data-tabs].is-ready [data-tab-panel]:not(.is-active) { display: none; }
+[data-tabs].is-ready [data-tab-panel].is-active { animation: fem-fade .3s ease; }
+.tabs__menu { scrollbar-width: none; }
+.tabs__menu::-webkit-scrollbar { display: none; }
+.tabs__link { position: relative; }
+.tabs__link.is-active { color: var(--_colors---olive--700); background-color: #fff; box-shadow: 0 .25em .75em -.25em rgba(29,35,26,.2); }
+.tabs__link:focus-visible { outline: 2px solid var(--_colors---terra--500-brand); outline-offset: 2px; }
+
+/* ---------- FAQ ---------- */
+[data-faq]:not(.is-open) .faq__answer { display: none; }
+.faq__question { position: relative; padding-right: 2.5em; }
+.faq__question::after { content: ""; position: absolute; right: .25em; top: 50%; width: .75em; height: .75em; margin-top: -.5em; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); transition: transform .3s ease; }
+[data-faq].is-open .faq__question::after { transform: rotate(-135deg); margin-top: -.15em; }
+[data-faq].is-open .faq__answer { animation: fem-fade .3s ease; }
+.faq__question:focus-visible { outline: 2px solid var(--_colors---terra--500-brand); outline-offset: 2px; }
+
+@keyframes fem-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fem-rise { from { opacity: 0; transform: translateY(1.5em); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .lightbox.is-open, .booking-modal.is-open, .booking-modal.is-open .booking-modal__panel,
+  [data-tabs].is-ready [data-tab-panel].is-active, [data-faq].is-open .faq__answer { animation: none; }
+  .gallery__item .gallery__image { transition: none; }
+}
